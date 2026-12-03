@@ -1,9 +1,0 @@
-<Project>
-  <!-- Свой файл, чтобы не подтягивать настройки Dota Draft Assistant из корня. -->
-  <PropertyGroup>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Deterministic>true</Deterministic>
-  </PropertyGroup>
-</Project>
