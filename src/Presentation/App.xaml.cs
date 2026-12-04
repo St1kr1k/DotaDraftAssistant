@@ -19,6 +19,9 @@ using DraftAssistant.Infrastructure.Recognition;
 using DraftAssistant.Infrastructure.Storage;
 using DraftAssistant.Infrastructure.Vision;
 using DraftAssistant.Presentation.Calibration;
+using DraftAssistant.Presentation.Carnival;
+using DraftAssistant.Application.Carnival;
+using DraftAssistant.Infrastructure.Carnival;
 using DraftAssistant.Presentation.Common;
 using DraftAssistant.Presentation.Interop;
 using DraftAssistant.Presentation.Main;
@@ -31,7 +34,7 @@ namespace DraftAssistant.Presentation;
 /// <summary>Composition root: здесь (и только здесь) слои соединяются друг с другом.</summary>
 public partial class App : System.Windows.Application
 {
-    private const uint VK_D = 0x44, VK_O = 0x4F;
+    private const uint VK_D = 0x44, VK_O = 0x4F, VK_B = 0x42, VK_N = 0x4E;
 
     private readonly CancellationTokenSource _cts = new();
     private IAppLog _log = NullLog.Instance;
@@ -48,6 +51,7 @@ public partial class App : System.Windows.Application
     private MainWindow _main = null!;
     private MainViewModel _mainVm = null!;
     private HotkeyManager? _hotkeys;
+    private CarnivalController _carnival = null!;
     private DispatcherTimer? _positionTimer;
     private DraftSnapshot? _lastSnapshot;
     private bool _userHidden;
@@ -185,22 +189,39 @@ public partial class App : System.Windows.Application
         var overlayVm = new OverlaySettingsViewModel(_settings);
         overlayVm.MoveModeRequested += (_, _) => ToggleMoveMode();
 
+        // «Балаган безумия»: совет ИИ по снимку экрана (ключ API — пользователя, хранится зашифрованным).
+        var carnivalSettings = CarnivalSettingsStore.Load(userDir);
+        var carnivalGuide = new CarnivalGuide(Path.Combine(dataDir, "carnival", "guide.md"), Path.Combine(userDir, "carnival-guide.md"));
+        var carnivalAdvisor = new CarnivalAdvisor(new AnthropicCarnivalModel(() => carnivalSettings.Current), carnivalGuide.Read, _log);
+        _carnival = new CarnivalController(carnivalSettings, carnivalAdvisor, carnivalGuide, _capture,
+                                           Path.Combine(userDir, "carnival-shots"), _log);
+
         _mainVm = new MainViewModel { VersionText = $"v{AppUpdater.CurrentVersion}", PatchText = MainViewModel.PatchLine(patch, $"v{AppUpdater.CurrentVersion}") };
+        _hotkeys = new HotkeyManager(_popup);
+        var busyKeys = new List<string>();
+        if (!_hotkeys.Register(HotkeyManager.MOD_CONTROL | HotkeyManager.MOD_SHIFT, VK_D, ToggleMoveMode))
+            busyKeys.Add("Ctrl+Shift+D");
+        if (!_hotkeys.Register(HotkeyManager.MOD_CONTROL | HotkeyManager.MOD_SHIFT, VK_O, ToggleUserHidden))
+            busyKeys.Add("Ctrl+Shift+O");
+        if (!_hotkeys.Register(HotkeyManager.MOD_CONTROL | HotkeyManager.MOD_SHIFT, VK_B, () => _carnival.AdviseFromScreen()))
+            busyKeys.Add("Ctrl+Shift+B");
+        if (!_hotkeys.Register(HotkeyManager.MOD_CONTROL | HotkeyManager.MOD_SHIFT, VK_N, () => _carnival.NewRun()))
+            busyKeys.Add("Ctrl+Shift+N");
+        foreach (var k in busyKeys) _log.Warn($"{k} уже занят другим приложением");
+        string? hotkeyWarning = busyKeys.Count == 0 ? null
+            : $"Заняты другим приложением: {string.Join(", ", busyKeys)}. Закройте программу, которая их использует, и перезапустите помощника.";
+
         _main = new MainWindow(
             _mainVm,
             new HeroesPage(new HeroesViewModel(heroes, _profile, roles, () => _pipeline.Patch is { PatchName: not "unknown" } p ? p : patch, images)),
             new PositionPage(new PositionViewModel(_profile, heroes, roles)),
             new OverlayPage(overlayVm),
-            new SetupPage(detector, _layout, _gsi, _settings, _profile, debugDir, OpenCalibration, _steamName));
+            new SetupPage(detector, _layout, _gsi, _settings, _profile, debugDir, OpenCalibration, _steamName),
+            new CarnivalPage(_carnival, hotkeyWarning));
         _main.Closed += (_, _) => Shutdown();
         _main.RestartToUpdateRequested += (_, _) => _updater.RestartAndApply();
         _main.Show();
 
-        _hotkeys = new HotkeyManager(_popup);
-        if (!_hotkeys.Register(HotkeyManager.MOD_CONTROL | HotkeyManager.MOD_SHIFT, VK_D, ToggleMoveMode))
-            _log.Warn("Ctrl+Shift+D уже занят другим приложением");
-        if (!_hotkeys.Register(HotkeyManager.MOD_CONTROL | HotkeyManager.MOD_SHIFT, VK_O, ToggleUserHidden))
-            _log.Warn("Ctrl+Shift+O уже занят другим приложением");
 
         _pipeline.SnapshotUpdated += (_, snapshot) => Dispatcher.InvokeAsync(() => OnSnapshot(snapshot));
 
@@ -382,12 +403,15 @@ public partial class App : System.Windows.Application
     private void ToggleMoveMode()
     {
         _popup.SetMoveMode(!_popup.IsMoveMode);
+        _carnival.SetMoveMode(_popup.IsMoveMode);
         UpdatePopupVisibility();
         PositionPopup();
     }
 
     private void ToggleUserHidden()
     {
+        // Сначала прячется совет «Балагана», если он виден.
+        if (_carnival.Hide()) return;
         // Пока показан план, Ctrl+Shift+O просто закрывает его (подсказки в следующем драфте появятся как обычно).
         if (!_userHidden && PlanVisible())
         {

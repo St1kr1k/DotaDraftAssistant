@@ -92,6 +92,19 @@ Score = 50 + 50·Σ(w·value·confidence)/Σw. Веса плавно перех�
 - Распознавание удобно проверять на этих кадрах: скачать релиз (`gh release download -p "*-full.nupkg"`),
   взять `lib/app/data/heroes/*/portrait.png` и повторить алгоритм на Python/OpenCV.
 
+## Личная ветка «Балаган безумия» (claude/busy-cannon-tu2vsp, НЕ мержить в main без просьбы владельца)
+
+- PvE-режим Dark Carnival (акт 2, 3.12.2026). Владелец попросил помощника по нему только для себя:
+  это его личное исключение из правила «советы только по драфту» (кооп против ИИ, на MMR не влияет).
+- Как работает: Ctrl+Shift+B → снимок окна Dota → Claude (ключ API владельца, зашифрован DPAPI в carnival.json)
+  читает карточки сувениров/усилений/магазин → совет в окошке поверх игры. Ctrl+Shift+N — новый забег.
+  Память забега (герой, сувениры) модель возвращает в поле remember. Снимки — `%APPDATA%\DotaDraftAssistant\carnival-shots`.
+- Код: `src/Application/Carnival` (CarnivalAdvisor, промпт, схема), `src/Infrastructure/Carnival` (Anthropic SDK, настройки,
+  снимок), `src/Presentation/Carnival` (окошко, раздел «Балаган», контроллер). Гайд-база: `data/carnival/guide.md`
+  (своя копия пользователя — `%APPDATA%\DotaDraftAssistant\carnival-guide.md`).
+- Сборка: `.github/workflows/carnival.yml` на push в эту ветку → zip в Artifacts, без релиза, с `-p:AppUpdates=off`
+  (иначе Velopack заменит её публичной версией).
+
 ## Открытые вопросы / идеи
 
 - Проверено только на мониторе 2560×1440 владельца; у друзей с другим разрешением может требовать правки.

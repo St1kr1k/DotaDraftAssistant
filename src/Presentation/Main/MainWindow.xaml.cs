@@ -11,7 +11,7 @@ public partial class MainWindow : Window
 {
     private readonly Dictionary<object, FrameworkElement> _pages;
 
-    public MainWindow(MainViewModel vm, FrameworkElement heroes, FrameworkElement position, FrameworkElement overlay, FrameworkElement setup)
+    public MainWindow(MainViewModel vm, FrameworkElement heroes, FrameworkElement position, FrameworkElement overlay, FrameworkElement setup, FrameworkElement carnival)
     {
         InitializeComponent();
         DataContext = vm;
@@ -21,6 +21,7 @@ public partial class MainWindow : Window
             [NavPosition] = position,
             [NavOverlay] = overlay,
             [NavSetup] = setup,
+            [NavCarnival] = carnival,
         };
         NavHeroes.IsChecked = true;
         // Окно без системной рамки при разворачивании по умолчанию занимает весь монитор и уходит под панель задач.
@@ -90,6 +91,7 @@ public partial class MainWindow : Window
             "position" => NavPosition,
             "overlay" => NavOverlay,
             "setup" => NavSetup,
+            "carnival" => NavCarnival,
             _ => NavHeroes,
         };
         target.IsChecked = true;

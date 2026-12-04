@@ -1,0 +1,52 @@
+<Window x:Class="DraftAssistant.Presentation.Carnival.CarnivalWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dota Draft Assistant — Балаган" SizeToContent="WidthAndHeight"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
+        FontFamily="{StaticResource BodyFont}" Foreground="{StaticResource Text}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <DataTemplate x:Key="Line">
+            <TextBlock Text="{Binding}" FontSize="12.5" TextWrapping="Wrap" Foreground="#C9C9CF" Margin="0,3,0,0" />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="12" MouseLeftButtonDown="OnMouseDown">
+        <Border Width="380" Background="#F20B0B0E" BorderBrush="{StaticResource Accent}" BorderThickness="1" CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.55" Color="Black" />
+            </Border.Effect>
+            <StackPanel>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="14,10">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Screen}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                        <TextBlock Text="БАЛАГАН · СОВЕТ" FontFamily="{StaticResource HeadFont}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Margin="14,10,14,12">
+                    <TextBlock Text="{Binding Headline}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Foreground="{StaticResource TextStrong}" />
+
+                    <ItemsControl ItemsSource="{Binding Reasons}" ItemTemplate="{StaticResource Line}" Margin="0,4,0,0" />
+
+                    <StackPanel Visibility="{Binding HasBuy, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+                        <TextBlock Text="ПОКУПКИ" Style="{StaticResource Caps}" FontSize="10" />
+                        <ItemsControl ItemsSource="{Binding Buy}" ItemTemplate="{StaticResource Line}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding HasTeam, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+                        <TextBlock Text="КОМАНДА" Style="{StaticResource Caps}" FontSize="10" Foreground="#7BD88F" />
+                        <ItemsControl ItemsSource="{Binding Team}" ItemTemplate="{StaticResource Line}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding Footer}" FontSize="10.5" Foreground="{StaticResource Faint}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Grid Visibility="{Binding IsMoveMode, Converter={StaticResource BoolToVis}}" Cursor="SizeAll" Background="#01000000">
+            <Rectangle Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeDashArray="4 3" RadiusX="8" RadiusY="8" Margin="-4" />
+        </Grid>
+    </Grid>
+</Window>

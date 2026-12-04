@@ -1,0 +1,62 @@
+# Личная сборка с режимом «Балаган безумия» (ветка claude/busy-cannon-tu2vsp).
+# НЕ публикует релиз и не трогает автообновление друзей: результат — zip в артефактах этого запуска
+# (Actions → запуск → Artifacts → DotaDraftAssistant-Balagan). Сборка без автообновления (-p:AppUpdates=off),
+# иначе Velopack заменил бы её публичной версией. Мета (релиз «data») подтягивается как обычно.
+name: Balagan (private build)
+
+on:
+  push:
+    branches: [claude/busy-cannon-tu2vsp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: balagan
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Тесты
+        run: dotnet test -c Release
+
+      # Только готовый пакет из релиза «data»: эта сборка не опрашивает OpenDota/STRATZ (лимит STRATZ по IP).
+      - name: Данные меты из релиза «data»
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download data -R ${{ github.repository }} -p data-patch.zip -p data-heroes.zip -D pack
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Expand-Archive pack/data-heroes.zip -DestinationPath data -Force
+          Expand-Archive pack/data-patch.zip -DestinationPath data -Force
+
+      - name: Публикация приложения
+        run: >
+          dotnet publish src/Presentation/DraftAssistant.Overlay.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:Version=0.0.${{ github.run_number }}
+          -p:UpdateRepoUrl=https://github.com/${{ github.repository }}
+          -p:AppUpdates=off
+          -o publish
+
+      - name: Копия GSI-конфига
+        shell: pwsh
+        run: Copy-Item gsi/gamestate_integration_draftassistant.cfg publish/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DotaDraftAssistant-Balagan
+          path: publish/
+          retention-days: 30

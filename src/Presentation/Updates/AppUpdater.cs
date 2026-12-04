@@ -26,6 +26,15 @@ public sealed class AppUpdater(IAppLog log)
             .GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "UpdateRepoUrl")?.Value is { Length: > 0 } url ? url : null;
 
+    /// <summary>
+    /// Личная сборка (workflow carnival.yml, ветка с «Балаганом») собирается с -p:AppUpdates=off:
+    /// иначе автообновление заменило бы её публичной версией из releases/latest. Мета (релиз «data») качается как обычно.
+    /// </summary>
+    public static bool UpdatesDisabled =>
+        Assembly.GetEntryAssembly()?
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "AppUpdates")?.Value is "off";
+
     /// <summary>Текст статуса для интерфейса.</summary>
     public event Action<string, bool>? StatusChanged; // (текст, готово к установке)
 
@@ -33,6 +42,7 @@ public sealed class AppUpdater(IAppLog log)
     {
         var repo = RepoUrl;
         if (repo is null) { StatusChanged?.Invoke("Обновления: локальная сборка", false); return; }
+        if (UpdatesDisabled) { StatusChanged?.Invoke("Личная сборка «Балаган»: без автообновления", false); return; }
 
         try
         {

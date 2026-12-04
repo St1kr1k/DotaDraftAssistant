@@ -57,6 +57,7 @@
                         <RadioButton x:Name="NavPosition" Style="{StaticResource NavButton}" GroupName="Nav" Content="Позиция" Checked="OnNav" />
                         <RadioButton x:Name="NavOverlay" Style="{StaticResource NavButton}" GroupName="Nav" Content="Оверлей" Checked="OnNav" />
                         <RadioButton x:Name="NavSetup" Style="{StaticResource NavButton}" GroupName="Nav" Content="Настройка" Checked="OnNav" />
+                        <RadioButton x:Name="NavCarnival" Style="{StaticResource NavButton}" GroupName="Nav" Content="Балаган" Checked="OnNav" />
                     </StackPanel>
                 </DockPanel>
             </Border>

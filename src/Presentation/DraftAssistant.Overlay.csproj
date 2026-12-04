@@ -29,6 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="UpdateRepoUrl" Value="$(UpdateRepoUrl)" />
+    <AssemblyMetadata Include="AppUpdates" Value="$(AppUpdates)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Данные героев/патча (создаются DataTool'ом) лежат рядом с exe и попадают в установщик. -->
